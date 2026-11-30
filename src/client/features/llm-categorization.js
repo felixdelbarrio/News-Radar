@@ -5,7 +5,7 @@ import {call} from '../core/api.js';
 export function createLlmCategorization({run,isActive,onRevision,refreshSelects}){
  let state,timer,closed=true,transferring=false;
  function render(data){
-  state=data;$('llm-project-url').value=data.projectUrl;$('llm-open-project').href=data.projectUrl;
+  state=data;$('llm-project-url').value=data.projectUrl;if(/^https:\/\/chatgpt\.com\/g\/g-p-[a-zA-Z0-9-]+\/?$/.test(data.projectUrl))$('llm-open-project').href=data.projectUrl;else $('llm-open-project').removeAttribute('href');
   $('llm-count').textContent=t('{valid} válidas / {pending} pendientes / {total} total · {percent} %',data);$('llm-progress').value=data.percent;
   $('llm-instructions').textContent=data.instructions;
   $('llm-job').textContent=data.job?`${t(data.job.state)}${data.job.state==='Publicando'?' · '+data.job.progress+' %':''}${data.job.error?' · '+data.job.error:''}${data.job.reviewRequired?' · '+t('Revisión editorial necesaria'):''}`:'';
