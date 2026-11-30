@@ -2451,8 +2451,28 @@
   function createTaxonomy() {
     let items = [], signature = "", filters4 = createRecordFilters("taxonomy", [["palanca", "Bloque funcional"]], render, { placeholder: "Bloque funcional, funcionalidad / sub operativa o t\xE9rmino" });
     function render() {
-      let query = filters4.query(), page = recordPage(filterRecords(items, query, ["palanca"], ["palanca", "subpalanca", "terminos", "segmentos", "descripcion"]), query, 10);
-      $("taxonomy-body").innerHTML = page.items.map((row) => `<tr><td data-original>${escape2(row.palanca)}</td><td><strong data-original>${escape2(row.subpalanca)}</strong></td><td>${escape2(row.segmentos.join(" \xB7 "))}</td><td>${row.noticias}</td><td data-original>${escape2(row.terminos.join(" \xB7 "))}</td><td data-original>${row.descripcion ? `<details><summary>${escape2(t("Descripci\xF3n"))}</summary>${escape2(row.descripcion)}</details>` : ""}</td><td>${escape2(row.origen === "local" ? t("Clasificaci\xF3n local") : row.origen === "tf-idf" ? "TF-IDF" : t("Cat\xE1logo maestro (Drive)"))}</td></tr>`).join("") || '<tr><td colspan="7">' + t("Sin cat\xE1logo global de funcionalidades disponible. Ejecuta el job para generarlo.") + "</td></tr>", filters4.page(page), $("taxonomy-count").textContent = t("{blocks} bloques funcionales \xB7 {functions} funcionalidades / sub operativas", { blocks: new Set(items.map((row) => row.palanca)).size, functions: items.filter((row) => row.subpalanca).length });
+      let query = filters4.query(), page = recordPage(filterRecords(items, query, ["palanca"], ["palanca", "subpalanca", "terminos", "segmentos", "descripcion"]), query, 10), body = $("taxonomy-body"), fragment = document.createDocumentFragment();
+      function cell(tr, value, original = !1) {
+        let td = tr.insertCell();
+        return original && td.setAttribute("data-original", ""), td.textContent = String(value ?? ""), td;
+      }
+      for (let row of page.items) {
+        let tr = document.createElement("tr");
+        cell(tr, row.palanca, !0);
+        let strong = document.createElement("strong");
+        strong.setAttribute("data-original", ""), strong.textContent = String(row.subpalanca ?? ""), tr.insertCell().append(strong), cell(tr, row.segmentos.join(" \xB7 ")), cell(tr, row.noticias), cell(tr, row.terminos.join(" \xB7 "), !0);
+        let description = cell(tr, "", !0);
+        if (row.descripcion) {
+          let details = document.createElement("details"), summary = document.createElement("summary");
+          summary.textContent = t("Descripci\xF3n"), details.append(summary, document.createTextNode(String(row.descripcion))), description.append(details);
+        }
+        cell(tr, row.origen === "local" ? t("Clasificaci\xF3n local") : row.origen === "tf-idf" ? "TF-IDF" : t("Cat\xE1logo maestro (Drive)")), fragment.append(tr);
+      }
+      if (!page.items.length) {
+        let tr = document.createElement("tr");
+        cell(tr, t("Sin cat\xE1logo global de funcionalidades disponible. Ejecuta el job para generarlo.")).colSpan = 7, fragment.append(tr);
+      }
+      body.replaceChildren(fragment), filters4.page(page), $("taxonomy-count").textContent = t("{blocks} bloques funcionales \xB7 {functions} funcionalidades / sub operativas", { blocks: new Set(items.map((row) => row.palanca)).size, functions: items.filter((row) => row.subpalanca).length });
     }
     return { async open() {
       let data = await call("getTaxonomyStatus"), next = JSON.stringify([data.items, data.pageSize, data.taxonomyTranslations, language]);
